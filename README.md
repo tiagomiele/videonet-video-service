@@ -20,7 +20,7 @@ API de vídeos: upload, status por usuário, download e orquestração da Saga d
 
 ## Stack
 
-Java 21, Spring Boot 3.3, Maven, Clean Architecture (4 anéis validados com ArchUnit), Actuator + Prometheus, OpenAPI (Swagger), logs JSON com `correlationId`, JaCoCo (mínimo 80%), Spotless, SonarCloud, Trivy, Gitleaks e imagem Docker publicada no GHCR.
+Java 21, Spring Boot 3.5, Maven, Clean Architecture (4 anéis validados com ArchUnit), Actuator + Prometheus, OpenAPI (Swagger), logs JSON com `correlationId`, JaCoCo (mínimo 80%), Spotless, SonarCloud, Trivy, Gitleaks e imagem Docker publicada no GHCR.
 
 ## Estrutura
 
@@ -45,7 +45,7 @@ Ou com Docker:
 
 ```powershell
 docker build -t videonet-video-service .
-docker run --rm -p 8080:8080 videonet-video-service
+docker run --rm -p 127.0.0.1:8080:8080 videonet-video-service
 ```
 
 | Endpoint | Descrição |
