@@ -35,6 +35,11 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Cache Maven Wrapper
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
       - name: Validate format, architecture and tests
         run: |
           chmod +x mvnw
