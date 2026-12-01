@@ -3,10 +3,14 @@ FROM maven:3.9.9-eclipse-temurin-21-alpine AS builder
 WORKDIR /workspace
 
 COPY pom.xml ./
-RUN mvn -B -q -DskipTests dependency:go-offline || true
+# O Maven Central às vezes responde 429; sem retry, a falha fica gravada no ~/.m2 da camada.
+RUN for tentativa in 1 2 3; do \
+      mvn -B -q -U -DskipTests dependency:go-offline && break; \
+      [ "$tentativa" = 3 ] && exit 1; sleep 20; \
+    done
 
 COPY src/ src/
-RUN mvn -B -DskipTests package
+RUN mvn -B -U -DskipTests package
 
 FROM eclipse-temurin:21-jre-alpine AS runtime
 RUN addgroup -S -g 10001 app && adduser -S -u 10001 -G app app

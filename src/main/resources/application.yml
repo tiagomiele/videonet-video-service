@@ -3,6 +3,50 @@ spring:
     name: videonet-video-service
   jackson:
     default-property-inclusion: non_null
+  mvc:
+    problemdetails:
+      enabled: true
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORTA:5432}/${DB_NOME:videonet}
+    username: ${DB_USUARIO:videonet_video}
+    password: ${DB_SENHA:local-video-pg}
+    hikari:
+      schema: video
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: video
+  flyway:
+    schemas: video
+    default-schema: video
+    create-schemas: false
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORTA:5672}
+    username: ${RABBITMQ_USUARIO:videonet}
+    password: ${RABBITMQ_SENHA:local-rabbit}
+    virtual-host: ${RABBITMQ_VHOST:videonet}
+    publisher-confirm-type: simple
+    listener:
+      simple:
+        acknowledge-mode: auto
+        default-requeue-rejected: false
+        prefetch: 10
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1s
+          multiplier: 2
+          max-interval: 10s
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORTA:6379}
+      password: ${REDIS_SENHA:local-redis}
+      timeout: 2s
 
 server:
   port: ${SERVER_PORT:8080}
@@ -33,3 +77,35 @@ springdoc:
 
 videonet:
   environment: ${VIDEONET_ENVIRONMENT:local}
+  jwt:
+    jwks-url: ${AUTH_JWKS_URL:http://localhost:8081/.well-known/jwks.json}
+    emissor: ${JWT_EMISSOR:videonet-auth-service}
+    audiencia: ${JWT_AUDIENCIA:videonet}
+  upload:
+    extensoes: ${UPLOAD_EXTENSOES:mp4,avi,mov,mkv,webm}
+    tamanho-maximo: ${UPLOAD_TAMANHO_MAXIMO:500MB}
+    validade-url: ${UPLOAD_VALIDADE_URL:15m}
+  download:
+    validade-url: ${DOWNLOAD_VALIDADE_URL:15m}
+  cache:
+    validade: ${CACHE_LISTA_VALIDADE:60s}
+  armazenamento:
+    url: ${MINIO_URL:http://localhost:9000}
+    url-publica: ${MINIO_URL_PUBLICA:${videonet.armazenamento.url}}
+    regiao: ${MINIO_REGIAO:us-east-1}
+    access-key: ${MINIO_ACCESS_KEY:videonet-app}
+    secret-key: ${MINIO_SECRET_KEY:local-minio-app}
+    bucket-videos: ${MINIO_BUCKET_VIDEOS:videonet-videos}
+    bucket-zips: ${MINIO_BUCKET_ZIPS:videonet-zips}
+  demo:
+    auth-url: ${AUTH_URL_PUBLICA:http://localhost:8081}
+  mensageria:
+    exchange-dlx: videonet.dlx
+    exchange-comandos: videonet.comandos
+    fila-processar: video.processar
+    exchange-eventos: videonet.eventos
+    fila-eventos: video.eventos
+    exchange-notificacoes: videonet.notificacoes
+    fila-notificacao: video.notificacao
+    consumidores-eventos: ${EVENTOS_CONSUMIDORES:2-5}
+    espera-confirmacao: ${RABBITMQ_ESPERA_CONFIRMACAO:5s}
