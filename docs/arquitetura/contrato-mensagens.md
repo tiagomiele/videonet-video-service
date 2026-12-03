@@ -51,4 +51,4 @@ As filas são `durable`, as mensagens são persistentes e o consumidor confirma 
 5. Em caso de erro (ou retries esgotados), `video.processamento.falhou` leva o status para `ERRO`, e o Video Service publica `video.notificar.erro`.
 6. O Auth Service envia o e-mail (Mailpit no ambiente local).
 
-Transições válidas: `AGUARDANDO_UPLOAD → NA_FILA → PROCESSANDO → CONCLUIDO | ERRO`. Um evento fora de ordem ou repetido é ignorado (idempotência por `messageId` e pelo status atual).
+Transições válidas: `AGUARDANDO_UPLOAD → NA_FILA → PROCESSANDO → CONCLUIDO | ERRO`. Um evento fora de ordem ou repetido é ignorado (idempotência por `messageId` e pelo status atual). De `NA_FILA` o vídeo também aceita `CONCLUIDO` ou `ERRO` direto, porque o evento de início pode chegar depois do resultado (ou se perder) e o resultado não pode ser descartado.
