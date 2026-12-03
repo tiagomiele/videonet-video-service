@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VideoNet - demonstração</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header>
+    <h1>VideoNet</h1>
+    <div id="usuario" hidden><span id="nome-usuario"></span> <button id="sair" type="button">Sair</button></div>
+  </header>
+  <p id="aviso" role="status" hidden></p>
+
+  <main>
+    <section id="tela-login">
+      <form id="form-login" method="post" action="#">
+        <h2>Entrar</h2>
+        <label>E-mail <input name="email" type="email" required autocomplete="username"></label>
+        <label>Senha <input name="senha" type="password" required autocomplete="current-password"></label>
+        <button type="submit" disabled>Entrar</button>
+      </form>
+      <form id="form-cadastro" method="post" action="#">
+        <h2>Criar conta</h2>
+        <label>Nome <input name="nome" required minlength="2" maxlength="120"></label>
+        <label>E-mail <input name="email" type="email" required></label>
+        <label>Senha (mínimo 8) <input name="senha" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+        <button type="submit" disabled>Cadastrar</button>
+      </form>
+    </section>
+
+    <section id="tela-videos" hidden>
+      <form id="form-upload" method="post" action="#">
+        <h2>Enviar vídeo</h2>
+        <input name="arquivo" type="file" accept=".mp4,.avi,.mov,.mkv,.webm,video/*" required>
+        <button type="submit" disabled>Enviar</button>
+        <progress id="progresso" max="100" value="0" hidden></progress>
+      </form>
+      <h2>Meus vídeos <small>(atualiza a cada 5 s)</small></h2>
+      <table>
+        <thead><tr><th>Arquivo</th><th>Status</th><th>Frames</th><th>Atualizado em</th><th></th></tr></thead>
+        <tbody id="lista"></tbody>
+      </table>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

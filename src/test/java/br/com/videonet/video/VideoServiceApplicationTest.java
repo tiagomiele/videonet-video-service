@@ -3,10 +3,9 @@ package br.com.videonet.video;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import br.com.videonet.video.adapter.web.CorrelationIdFilter;
+import br.com.videonet.video.integracao.IntegracaoBase;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.actuate.observability.AutoConfigureObservability;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -14,9 +13,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
-@AutoConfigureObservability
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-class VideoServiceApplicationTest {
+class VideoServiceApplicationTest extends IntegracaoBase {
 
   @Autowired private TestRestTemplate rest;
 
@@ -39,6 +36,13 @@ class VideoServiceApplicationTest {
     ResponseEntity<String> resposta = rest.getForEntity("/v3/api-docs", String.class);
     assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.OK);
     assertThat(resposta.getBody()).contains("VideoNet Video Service");
+  }
+
+  @Test
+  void servePaginaDaDemoEConfiguracao() {
+    assertThat(rest.getForObject("/", String.class)).contains("VideoNet");
+    assertThat(rest.getForObject("/app.js", String.class)).contains("/videos");
+    assertThat(rest.getForObject("/demo/config", String.class)).contains("authUrl");
   }
 
   @Test
