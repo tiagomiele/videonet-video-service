@@ -37,13 +37,15 @@ public class ArmazenamentoS3 implements ArmazenamentoVideos {
   }
 
   @Override
-  public UrlAssinada urlParaEnvio(String objetoVideo, Duration validade) {
+  public UrlAssinada urlParaEnvio(String objetoVideo, long tamanhoBytes, Duration validade) {
     try {
       PresignedPutObjectRequest assinada =
           presigner.presignPutObject(
               p ->
                   p.signatureDuration(validade)
-                      .putObjectRequest(r -> r.bucket(bucketVideos).key(objetoVideo)));
+                      .putObjectRequest(
+                          r ->
+                              r.bucket(bucketVideos).key(objetoVideo).contentLength(tamanhoBytes)));
       return new UrlAssinada(assinada.url().toString(), assinada.expiration());
     } catch (SdkException e) {
       throw new FalhaArmazenamentoException("não foi possível gerar a URL de envio", e);

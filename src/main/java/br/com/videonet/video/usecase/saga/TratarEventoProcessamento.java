@@ -72,6 +72,9 @@ public class TratarEventoProcessamento {
     }
     Video video = encontrado.get();
     StatusVideo anterior = video.status();
+    if (anterior == StatusVideo.AGUARDANDO_UPLOAD) {
+      throw new EventoAntesDaConfirmacaoException(videoId.toString());
+    }
     if (!aplicar(video, evento.tipo(), evento.payload(), relogio.instant())) {
       return Tratamento.sem(Resultado.FORA_DE_ORDEM);
     }

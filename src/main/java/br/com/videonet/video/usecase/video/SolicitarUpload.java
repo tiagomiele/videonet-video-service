@@ -38,7 +38,9 @@ public class SolicitarUpload {
   public UploadAutorizado executar(Dono dono, String nomeArquivo, long tamanhoBytes) {
     ArquivoVideo arquivo = politica.validar(nomeArquivo, tamanhoBytes);
     Video video = Video.novo(UUID.randomUUID(), dono, arquivo, relogio.instant());
-    UrlAssinada url = armazenamento.urlParaEnvio(video.objetoVideo(), validadeUrl);
+    UrlAssinada url =
+        armazenamento.urlParaEnvio(
+            video.objetoVideo(), video.arquivo().tamanhoBytes(), validadeUrl);
     repositorio.salvarNovo(video);
     cache.invalidar(dono.usuarioId());
     return new UploadAutorizado(video, url);

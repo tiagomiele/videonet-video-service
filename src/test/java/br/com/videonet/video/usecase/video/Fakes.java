@@ -91,7 +91,7 @@ public final class Fakes {
     public String ultimoNomeDownload;
 
     @Override
-    public UrlAssinada urlParaEnvio(String objetoVideo, Duration validade) {
+    public UrlAssinada urlParaEnvio(String objetoVideo, long tamanhoBytes, Duration validade) {
       return new UrlAssinada("http://minio/put/" + objetoVideo, AGORA.plus(validade));
     }
 

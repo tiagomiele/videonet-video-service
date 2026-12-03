@@ -88,6 +88,23 @@ class FluxoVideoTest extends IntegracaoBase {
     return criado.getBody().get("id").asText();
   }
 
+  private int enviarComTamanhoDiferente(String token, long declarado, byte[] conteudo)
+      throws Exception {
+    JsonNode criado =
+        chamar(
+                HttpMethod.POST,
+                "/videos",
+                token,
+                Map.of("nomeArquivo", "a.mp4", "tamanhoBytes", declarado))
+            .getBody();
+    return http.send(
+            HttpRequest.newBuilder(URI.create(criado.get("uploadUrl").asText()))
+                .PUT(HttpRequest.BodyPublishers.ofByteArray(conteudo))
+                .build(),
+            HttpResponse.BodyHandlers.ofString())
+        .statusCode();
+  }
+
   private void publicarEvento(String tipo, Map<String, Object> payload) throws Exception {
     Map<String, Object> envelope =
         Map.of(
@@ -210,12 +227,8 @@ class FluxoVideoTest extends IntegracaoBase {
                 .getStatusCode())
         .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
 
-    String grande = enviarVideo(token, new byte[2 * 1024 * 1024], 1000);
-    ResponseEntity<JsonNode> resposta =
-        chamar(HttpMethod.POST, "/videos/" + grande + "/upload-concluido", token, null);
-    assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
-    assertThat(resposta.getBody().get("detail").asText()).contains("limite de 1 MB");
-    assertThat(status(token, grande)).isEqualTo("AGUARDANDO_UPLOAD");
+    assertThat(enviarComTamanhoDiferente(token, 1000, new byte[2 * 1024 * 1024])).isEqualTo(403);
+    assertThat(enviarComTamanhoDiferente(token, 1000, new byte[10])).isEqualTo(403);
 
     assertThat(
             chamar(

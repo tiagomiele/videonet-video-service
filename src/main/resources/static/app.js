@@ -14,6 +14,10 @@ function avisar(texto, erro = false) {
 }
 
 async function mensagemDeErro(resposta) {
+  const espera = Number(resposta.headers.get("Retry-After"));
+  if (resposta.status === 429 && espera > 0) {
+    return `Muitas tentativas. Tente de novo em ${Math.ceil(espera / 60)} min.`;
+  }
   try {
     const corpo = await resposta.json();
     return corpo.detail || corpo.title || `erro ${resposta.status}`;
@@ -190,12 +194,20 @@ async function carregarLista() {
 }
 
 async function iniciar() {
-  authUrl = (await (await fetch("/demo/config")).json()).authUrl;
-  while (authUrl.endsWith("/")) authUrl = authUrl.slice(0, -1);
+  // Os botões começam desabilitados no HTML: assim o navegador nunca envia o formulário sozinho
+  // (com a senha na URL) antes de estes manipuladores existirem.
   $("form-login").addEventListener("submit", entrar);
   $("form-cadastro").addEventListener("submit", cadastrar);
   $("form-upload").addEventListener("submit", enviarVideo);
   $("sair").addEventListener("click", () => sair());
+  try {
+    authUrl = (await (await fetch("/demo/config")).json()).authUrl;
+    while (authUrl.endsWith("/")) authUrl = authUrl.slice(0, -1);
+  } catch {
+    avisar("Não foi possível carregar a configuração da página. Recarregue.", true);
+    return;
+  }
+  document.querySelectorAll("form button").forEach((b) => { b.disabled = false; });
   mostrarTela();
 }
 

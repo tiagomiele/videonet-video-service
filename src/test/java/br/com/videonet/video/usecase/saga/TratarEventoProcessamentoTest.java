@@ -113,6 +113,21 @@ class TratarEventoProcessamentoTest {
   }
 
   @Test
+  void eventoAntesDoCommitDaConfirmacaoPedeNovaTentativa() {
+    Video aguardando = Fakes.videoNovo(MARIA);
+    repositorio.salvarNovo(aguardando);
+    Mensagem<EventoProcessamentoPayload> concluido =
+        Mensagem.nova(
+            EventoProcessamentoPayload.CONCLUIDO,
+            aguardando.id().toString(),
+            new EventoProcessamentoPayload(aguardando.id().toString(), "zips/a.zip", 1, null));
+    assertThatThrownBy(() -> tratar.executar(concluido))
+        .isInstanceOf(EventoAntesDaConfirmacaoException.class);
+    assertThat(repositorio.noBanco(aguardando.id()).status())
+        .isEqualTo(StatusVideo.AGUARDANDO_UPLOAD);
+  }
+
+  @Test
   void videoDesconhecidoEhIgnorado() {
     Mensagem<EventoProcessamentoPayload> evento =
         Mensagem.nova(

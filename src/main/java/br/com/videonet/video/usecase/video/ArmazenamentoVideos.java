@@ -7,7 +7,8 @@ import java.util.OptionalLong;
 public interface ArmazenamentoVideos {
 
   /** URL para o navegador enviar o vídeo direto ao armazenamento (HTTP PUT). */
-  UrlAssinada urlParaEnvio(String objetoVideo, Duration validade);
+  /** A URL só aceita um corpo com exatamente {@code tamanhoBytes} (Content-Length assinado). */
+  UrlAssinada urlParaEnvio(String objetoVideo, long tamanhoBytes, Duration validade);
 
   /** Tamanho do vídeo enviado, ou vazio se ele ainda não chegou. */
   OptionalLong tamanhoDoVideo(String objetoVideo);
