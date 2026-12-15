@@ -144,6 +144,7 @@ async function enviarVideos(evento) {
         enviados[i] = bytes;
         progresso.value = (enviados.reduce((soma, b) => soma + b, 0) / total) * 100;
       })));
+    if (!token()) return;
     const falhas = resultados
       .map((r, i) => (r.status === "rejected" ? `"${arquivos[i].name}": ${r.reason.message}` : null))
       .filter(Boolean);
