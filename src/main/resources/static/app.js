@@ -140,11 +140,12 @@ async function enviarVideos(evento) {
   progresso.value = 0;
   progresso.hidden = false;
   try {
+    const sessaoDoLote = token();
     const resultados = [];
     let proximo = 0;
     // O link pré-assinado vale 15 min: só é pedido quando o envio do arquivo começa.
     const trabalhador = async () => {
-      while (proximo < arquivos.length && token()) {
+      while (proximo < arquivos.length && token() === sessaoDoLote) {
         const i = proximo++;
         try {
           await enviarUm(arquivos[i], (bytes) => {
@@ -158,7 +159,7 @@ async function enviarVideos(evento) {
       }
     };
     await Promise.all(Array.from({ length: Math.min(ENVIOS_SIMULTANEOS, arquivos.length) }, trabalhador));
-    if (!token()) return;
+    if (token() !== sessaoDoLote) return;
     const falhas = resultados
       .map((r, i) => (r.status === "rejected" ? `"${arquivos[i].name}": ${r.reason.message}` : null))
       .filter(Boolean);
