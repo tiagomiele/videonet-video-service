@@ -3,6 +3,7 @@
 const CHAVE_TOKEN = "videonet.token";
 let authUrl = "";
 let atualizacao = null;
+const ENVIOS_SIMULTANEOS = 4;
 
 const $ = (id) => document.getElementById(id);
 
@@ -139,11 +140,24 @@ async function enviarVideos(evento) {
   progresso.value = 0;
   progresso.hidden = false;
   try {
-    const resultados = await Promise.allSettled(arquivos.map((arquivo, i) =>
-      enviarUm(arquivo, (bytes) => {
-        enviados[i] = bytes;
-        progresso.value = (enviados.reduce((soma, b) => soma + b, 0) / total) * 100;
-      })));
+    const resultados = [];
+    let proximo = 0;
+    // O link pré-assinado vale 15 min: só é pedido quando o envio do arquivo começa.
+    const trabalhador = async () => {
+      while (proximo < arquivos.length && token()) {
+        const i = proximo++;
+        try {
+          await enviarUm(arquivos[i], (bytes) => {
+            enviados[i] = bytes;
+            progresso.value = (enviados.reduce((soma, b) => soma + b, 0) / total) * 100;
+          });
+          resultados[i] = { status: "fulfilled" };
+        } catch (e) {
+          resultados[i] = { status: "rejected", reason: e };
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(ENVIOS_SIMULTANEOS, arquivos.length) }, trabalhador));
     if (!token()) return;
     const falhas = resultados
       .map((r, i) => (r.status === "rejected" ? `"${arquivos[i].name}": ${r.reason.message}` : null))
