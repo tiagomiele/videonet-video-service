@@ -317,7 +317,7 @@ AGUARDANDO_UPLOAD → NA_FILA → PROCESSANDO → CONCLUIDO | ERRO   (ERRO publi
 
 ### Página da demonstração
 
-`http://localhost:8082/` (sem build): cadastro e login no Auth, envio do arquivo direto ao MinIO, lista atualizada a cada 5 s e botão de download quando `CONCLUIDO`. O token fica no `sessionStorage` da aba. O Auth precisa liberar a origem da página em `AUTH_CORS_ORIGENS`.
+`http://localhost:8082/` (sem build): cadastro e login no Auth, envio de um ou vários arquivos de uma vez (seleção múltipla, cada um direto ao MinIO, até 4 em paralelo; o link pré-assinado é pedido quando cada envio começa), lista atualizada a cada 5 s e botão de download quando `CONCLUIDO`. O token fica no `sessionStorage` da aba. O Auth precisa liberar a origem da página em `AUTH_CORS_ORIGENS`.
 
 ### Como executar (PowerShell)
 

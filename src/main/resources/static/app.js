@@ -3,6 +3,7 @@
 const CHAVE_TOKEN = "videonet.token";
 let authUrl = "";
 let atualizacao = null;
+const ENVIOS_SIMULTANEOS = 4;
 
 const $ = (id) => document.getElementById(id);
 
@@ -105,39 +106,74 @@ async function cadastrar(evento) {
   avisar("Cadastro feito. Abra o link enviado para o seu e-mail e depois entre.");
 }
 
-function enviarArquivo(url, arquivo) {
+function enviarArquivo(url, arquivo, aoProgredir) {
   return new Promise((resolve, reject) => {
     const envio = new XMLHttpRequest();
-    const progresso = $("progresso");
-    progresso.hidden = false;
-    envio.upload.onprogress = (e) => { if (e.lengthComputable) progresso.value = (e.loaded / e.total) * 100; };
+    envio.upload.onprogress = (e) => aoProgredir(e.loaded);
     envio.onload = () => (envio.status < 300 ? resolve() : reject(new Error(`falha no envio (${envio.status})`)));
     envio.onerror = () => reject(new Error("falha de rede no envio do arquivo"));
-    envio.onloadend = () => { progresso.hidden = true; progresso.value = 0; };
     envio.open("PUT", url);
     envio.send(arquivo);
   });
 }
 
-async function enviarVideo(evento) {
+async function enviarUm(arquivo, aoProgredir) {
+  const upload = await api("/videos", {
+    method: "POST",
+    body: JSON.stringify({ nomeArquivo: arquivo.name, tamanhoBytes: arquivo.size }),
+  });
+  carregarLista();
+  await enviarArquivo(upload.uploadUrl, arquivo, aoProgredir);
+  await api(`/videos/${upload.id}/upload-concluido`, { method: "POST" });
+  carregarLista();
+}
+
+async function enviarVideos(evento) {
   evento.preventDefault();
   const formulario = evento.target;
-  const arquivo = formulario.arquivo.files[0];
+  const arquivos = Array.from(formulario.arquivo.files);
   const botao = formulario.querySelector("button");
+  const progresso = $("progresso");
+  const total = arquivos.reduce((soma, a) => soma + a.size, 0) || 1;
+  const enviados = arquivos.map(() => 0);
   botao.disabled = true;
+  progresso.value = 0;
+  progresso.hidden = false;
   try {
-    const upload = await api("/videos", {
-      method: "POST",
-      body: JSON.stringify({ nomeArquivo: arquivo.name, tamanhoBytes: arquivo.size }),
-    });
-    await enviarArquivo(upload.uploadUrl, arquivo);
-    await api(`/videos/${upload.id}/upload-concluido`, { method: "POST" });
+    const sessaoDoLote = token();
+    const resultados = [];
+    let proximo = 0;
+    // O link pré-assinado vale 15 min: só é pedido quando o envio do arquivo começa.
+    const trabalhador = async () => {
+      while (proximo < arquivos.length && token() === sessaoDoLote) {
+        const i = proximo++;
+        try {
+          await enviarUm(arquivos[i], (bytes) => {
+            enviados[i] = bytes;
+            progresso.value = (enviados.reduce((soma, b) => soma + b, 0) / total) * 100;
+          });
+          resultados[i] = { status: "fulfilled" };
+        } catch (e) {
+          resultados[i] = { status: "rejected", reason: e };
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(ENVIOS_SIMULTANEOS, arquivos.length) }, trabalhador));
+    if (token() !== sessaoDoLote) return;
+    const falhas = resultados
+      .map((r, i) => (r.status === "rejected" ? `"${arquivos[i].name}": ${r.reason.message}` : null))
+      .filter(Boolean);
+    const ok = arquivos.length - falhas.length;
+    if (falhas.length) {
+      avisar(`${ok} de ${arquivos.length} vídeo(s) foram para a fila. Falharam: ${falhas.join("; ")}`, true);
+    } else {
+      avisar(ok === 1 ? `"${arquivos[0].name}" foi para a fila de processamento.`
+        : `${ok} vídeos foram para a fila de processamento.`);
+    }
     formulario.reset();
-    avisar(`"${arquivo.name}" foi para a fila de processamento.`);
     carregarLista();
-  } catch (e) {
-    avisar(e.message, true);
   } finally {
+    progresso.hidden = true;
     botao.disabled = false;
   }
 }
@@ -198,7 +234,7 @@ async function iniciar() {
   // (com a senha na URL) antes de estes manipuladores existirem.
   $("form-login").addEventListener("submit", entrar);
   $("form-cadastro").addEventListener("submit", cadastrar);
-  $("form-upload").addEventListener("submit", enviarVideo);
+  $("form-upload").addEventListener("submit", enviarVideos);
   $("sair").addEventListener("click", () => sair());
   try {
     authUrl = (await (await fetch("/demo/config")).json()).authUrl;
